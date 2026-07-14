@@ -1,0 +1,63 @@
+# Paths are resolved relative to this config file, not the current shell directory.
+model_path: ./models/gemma-3-270m-it
+train_file: ./data/logo-detailed-prompt/train.jsonl
+valid_file: ./data/logo-detailed-prompt/valid.jsonl
+output_dir: ./outputs/svg-gemma-lora-v2
+
+seed: 42
+require_cuda: true
+
+# Never cut the end off a target SVG. Oversized rows are dropped and reported.
+max_length: 4096
+long_sample_policy: drop
+max_dropped_fraction: 0.10
+deduplicate_train: true
+split_overlap_policy: error
+
+num_train_epochs: 5
+learning_rate: 0.0001
+lr_scheduler_type: cosine
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+warmup_ratio: 0.05
+weight_decay: 0.01
+max_grad_norm: 1.0
+
+logging_steps: 5
+# This dataset currently has 219 train rows, so epoch-based evaluation is less noisy
+# than evaluating every few optimizer steps.
+eval_strategy: epoch
+eval_steps: 50
+save_strategy: epoch
+save_steps: 50
+save_total_limit: 3
+early_stopping_patience: 2
+metric_for_best_model: eval_loss
+# Omit this to infer false for *loss metrics and true for reward/accuracy metrics.
+# greater_is_better: false
+
+gradient_checkpointing: true
+attn_implementation: eager
+optim: adamw_torch
+group_by_length: true
+resume_from_checkpoint: auto
+
+# Use "none" for Gemma 3 270M. For a 2B model on limited VRAM, use "4bit"
+# and install bitsandbytes in the Linux/CUDA training environment.
+quantization: none
+bnb_4bit_quant_type: nf4
+bnb_4bit_use_double_quant: true
+
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_use_rslora: false
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
